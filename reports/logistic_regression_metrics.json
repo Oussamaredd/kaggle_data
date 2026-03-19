@@ -1,0 +1,12 @@
+{
+  "best_params": {
+    "classifier__C": 10,
+    "classifier__solver": "lbfgs"
+  },
+  "best_cv_roc_auc": 0.846209682267312,
+  "test_accuracy": 0.7395315826827538,
+  "test_precision": 0.5060449050086355,
+  "test_recall": 0.7834224598930482,
+  "test_f1": 0.614900314795383,
+  "test_roc_auc": 0.8405435428453332
+}

@@ -1,0 +1,15 @@
+{
+  "best_params": {
+    "classifier__ccp_alpha": 0.001,
+    "classifier__criterion": "gini",
+    "classifier__max_depth": 7,
+    "classifier__min_samples_leaf": 20,
+    "classifier__min_samples_split": 50
+  },
+  "best_cv_f1": 0.626742677054239,
+  "test_accuracy": 0.7544357700496807,
+  "test_precision": 0.524822695035461,
+  "test_recall": 0.7914438502673797,
+  "test_f1": 0.6311300639658849,
+  "test_roc_auc": 0.8305277842362242
+}

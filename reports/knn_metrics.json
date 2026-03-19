@@ -1,0 +1,14 @@
+{
+  "best_params": {
+    "classifier__metric": "minkowski",
+    "classifier__n_neighbors": 31,
+    "classifier__p": 1,
+    "classifier__weights": "uniform"
+  },
+  "best_cv_f1": 0.6045956033858244,
+  "test_accuracy": 0.7842441447835344,
+  "test_precision": 0.5956284153005464,
+  "test_recall": 0.5828877005347594,
+  "test_f1": 0.5891891891891892,
+  "test_roc_auc": 0.8268270944741534
+}
