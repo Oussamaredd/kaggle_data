@@ -9,12 +9,14 @@ FIG_DIR = BASE / "reports" / "figures"
 TARGET_COLUMN = "Churn"
 
 
+# Charger le dataset nettoyé qui servira à l'exploration et aux modèles.
 def load_data(path: Path) -> pd.DataFrame:
     df = pd.read_csv(path)
     df.columns = df.columns.str.strip()
     return df
 
 
+# Résumer le dataset pour comprendre sa structure et les premiers signaux liés au churn.
 def print_basic_info(df: pd.DataFrame) -> None:
     print("Shape:", df.shape)
 
@@ -48,11 +50,12 @@ def print_basic_info(df: pd.DataFrame) -> None:
         print(df.groupby(TARGET_COLUMN)["MonthlyCharges"].describe().round(2))
 
 
+# Construire un tableau de bord simple pour visualiser les relations clés avec le churn.
 def build_eda_dashboard(df: pd.DataFrame, output_path: Path) -> None:
     fig, axes = plt.subplots(2, 2, figsize=(15, 10))
     fig.suptitle("Churn EDA Dashboard", fontsize=18, y=0.98)
 
-    # 1) Churn distribution
+    # 1) Répartition globale des clients qui churnent et de ceux qui restent.
     if TARGET_COLUMN in df.columns:
         churn_counts = df[TARGET_COLUMN].value_counts().reindex(["No", "Yes"]).fillna(0)
 
@@ -70,7 +73,7 @@ def build_eda_dashboard(df: pd.DataFrame, output_path: Path) -> None:
     else:
         axes[0, 0].axis("off")
 
-    # 2) Contract vs churn
+    # 2) Lien entre le type de contrat et le churn.
     if {"Contract", TARGET_COLUMN}.issubset(df.columns):
         contract_vs_churn = pd.crosstab(
             df["Contract"],
@@ -89,7 +92,7 @@ def build_eda_dashboard(df: pd.DataFrame, output_path: Path) -> None:
     else:
         axes[0, 1].axis("off")
 
-    # 3) Tenure by churn
+    # 3) Comparaison de l'ancienneté des clients selon le churn.
     if {"tenure", TARGET_COLUMN}.issubset(df.columns):
         ax = axes[1, 0]
         no_vals = df.loc[df[TARGET_COLUMN] == "No", "tenure"].dropna()
@@ -104,7 +107,7 @@ def build_eda_dashboard(df: pd.DataFrame, output_path: Path) -> None:
     else:
         axes[1, 0].axis("off")
 
-    # 4) MonthlyCharges by churn
+    # 4) Comparaison des charges mensuelles selon le churn.
     if {"MonthlyCharges", TARGET_COLUMN}.issubset(df.columns):
         ax = axes[1, 1]
         no_vals = df.loc[df[TARGET_COLUMN] == "No", "MonthlyCharges"].dropna()
@@ -128,9 +131,13 @@ def build_eda_dashboard(df: pd.DataFrame, output_path: Path) -> None:
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
 
+    # 1) Charger les données préparées pour l'analyse exploratoire.
     df = load_data(CLEAN)
 
+    # 2) Afficher les informations utiles pour comprendre le dataset.
     print_basic_info(df)
+
+    # 3) Sauvegarder les visuels qui serviront à l'interprétation et à la présentation.
     build_eda_dashboard(df, FIG_DIR / "eda_dashboard.png")
 
 

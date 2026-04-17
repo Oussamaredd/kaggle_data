@@ -36,12 +36,14 @@ CV_FOLDS = 5
 VISUALIZATION_DEPTH = 3
 
 
+# Charger le dataset nettoyé utilisé pour entraîner le modèle arbre de décision.
 def load_data(path: Path) -> pd.DataFrame:
     df = pd.read_csv(path)
     df.columns = df.columns.str.strip()
     return df
 
 
+# Préparer séparément les variables numériques et catégorielles avant l'entraînement.
 def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     num_cols = X.select_dtypes(include="number").columns.tolist()
     cat_cols = X.select_dtypes(exclude="number").columns.tolist()
@@ -67,6 +69,7 @@ def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     return preprocessor
 
 
+# Construire le pipeline complet qui prétraite les données puis entraîne l'arbre.
 def build_tuned_pipeline(preprocessor: ColumnTransformer) -> Pipeline:
     return Pipeline(steps=[
         ("preprocessor", preprocessor),
@@ -77,6 +80,7 @@ def build_tuned_pipeline(preprocessor: ColumnTransformer) -> Pipeline:
     ])
 
 
+# Construire une version plus simple de l'arbre uniquement pour une visualisation lisible.
 def build_display_pipeline(preprocessor: ColumnTransformer) -> Pipeline:
     return Pipeline(steps=[
         ("preprocessor", preprocessor),
@@ -91,6 +95,7 @@ def build_display_pipeline(preprocessor: ColumnTransformer) -> Pipeline:
     ])
 
 
+# Définir les hyperparamètres testés pour améliorer le modèle.
 def get_param_grid() -> dict:
     return {
         "classifier__criterion": ["gini", "entropy"],
@@ -101,6 +106,7 @@ def get_param_grid() -> dict:
     }
 
 
+# Raccourcir les noms de variables pour rendre la figure finale plus lisible.
 def shorten_feature_names(names) -> list[str]:
     short_names = []
     for name in names:
@@ -116,6 +122,7 @@ def shorten_feature_names(names) -> list[str]:
     return short_names
 
 
+# Sauvegarder l'arbre sous forme d'image pour expliquer les règles de décision.
 def save_tree_plot(model: Pipeline, output_path: Path, max_depth: int = 3) -> None:
     clf = model.named_steps["classifier"]
     feature_names = model.named_steps["preprocessor"].get_feature_names_out()
@@ -140,6 +147,7 @@ def save_tree_plot(model: Pipeline, output_path: Path, max_depth: int = 3) -> No
     plt.close()
 
 
+# Sauvegarder l'importance des variables pour identifier les facteurs les plus liés au churn.
 def save_feature_importance(model: Pipeline, output_path: Path) -> pd.Series:
     clf = model.named_steps["classifier"]
     feature_names = model.named_steps["preprocessor"].get_feature_names_out()
@@ -159,11 +167,14 @@ def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     TABLE_DIR.mkdir(parents=True, exist_ok=True)
 
+    # 1) Charger les données churn déjà nettoyées.
     df = load_data(CLEAN)
 
+    # 2) Séparer les variables explicatives (X) et la cible churn (y).
     X = df.drop(columns=[TARGET_COLUMN])
     y = df[TARGET_COLUMN].map(TARGET_MAP)
 
+    # 3) Découper les données en apprentissage et test pour évaluer le modèle sur des données non vues.
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
@@ -172,9 +183,11 @@ def main() -> None:
         stratify=y
     )
 
+    # 4) Construire le pipeline de prétraitement + modèle.
     preprocessor_tuned = build_preprocessor(X_train)
     tuned_pipeline = build_tuned_pipeline(preprocessor_tuned)
 
+    # 5) Utiliser une validation croisée stratifiée pour comparer plusieurs réglages de l'arbre.
     cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
 
     grid = GridSearchCV(
@@ -187,12 +200,15 @@ def main() -> None:
         verbose=1
     )
 
+    # 6) Entraîner les différentes versions du modèle sur le jeu d'apprentissage.
     grid.fit(X_train, y_train)
 
+    # 7) Faire les prédictions sur le jeu de test pour mesurer la performance réelle.
     best_model = grid.best_estimator_
     y_pred = best_model.predict(X_test)
     y_prob = best_model.predict_proba(X_test)[:, 1]
 
+    # 8) Calculer les métriques principales utilisées dans le projet.
     metrics = {
         "best_params": grid.best_params_,
         "best_cv_f1": float(grid.best_score_),
@@ -218,6 +234,7 @@ def main() -> None:
     print("\nClassification Report:")
     print(classification_report(y_test, y_pred, target_names=CLASS_NAMES))
 
+    # 9) Sauvegarder les résultats pour les comparer avec les autres modèles.
     with open(REPORT_DIR / "churn_metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)
 
@@ -229,7 +246,7 @@ def main() -> None:
     print("\nTop 15 Feature Importances:")
     print(importance.head(15))
 
-    # Smaller, cleaner tree only for visualization
+    # 10) Générer un arbre plus compact pour l'expliquer facilement dans la présentation.
     preprocessor_display = build_preprocessor(X_train)
     display_pipeline = build_display_pipeline(preprocessor_display)
     display_pipeline.fit(X_train, y_train)
